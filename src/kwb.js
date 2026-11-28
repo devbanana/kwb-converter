@@ -86,6 +86,23 @@ function fixNumbers(braille) {
   return braille.replace(/#[a-j]+(?:-[a-j]+)+\b/gi, (m) => m.replace(/-(?=[a-j])/gi, "-#"));
 }
 
+// "#A_/B": the slash (dots 456, 34) ends number mode, so repeat the sign
+// before the denominator.
+function fixFractions(braille) {
+  return braille.replace(/(#[a-j]+_\/)(?=[a-j])/gi, "$1#");
+}
+
+// Old US braille joined "and", "for", "of" and "with" to a following "a" or
+// "the" with no space (")A" = "with a"). Split them into separate words.
+const JOINED_WORDS = /^(,?)([&)=(]+)([a!])([^a-z!\s]*)$/i;
+
+function splitJoinedWords(tok) {
+  const m = JOINED_WORDS.exec(tok);
+  if (!m) return [tok];
+  const [, cap, signs, last, rest] = m;
+  return [...Array.from(signs, (c, i) => (i === 0 ? cap : "") + c), last + rest];
+}
+
 let louisPromise;
 const getLouis = () => (louisPromise ??= createLiblouis());
 
@@ -125,7 +142,8 @@ function backTranslate(louis, braille, code) {
     run = [];
   };
 
-  for (const tok of fixNumbers(braille).split(" ")) {
+  const toks = fixFractions(fixNumbers(braille)).split(" ");
+  for (const tok of toks.flatMap(code === "ebae" ? splitJoinedWords : (t) => [t])) {
     if (EMAIL_OR_URL.test(tok)) {
       flushRun();
       out.push(tok.toLowerCase());

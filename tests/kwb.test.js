@@ -153,6 +153,64 @@ test("context is kept for the text around a literal token", async () => {
     ["The cat sat john@example.net The cat sat."]);
 });
 
+test("a fraction keeps number mode across the slash", async () => {
+  assert.deepEqual(await translate("#A_/B CUP", { code: "ebae" }), ["1/2 cup"]);
+  assert.deepEqual(await translate("#C_/#D CUP", { code: "ebae" }), ["3/4 cup"]);
+  assert.deepEqual(await translate("#AB_/CD", { code: "ebae" }), ["12/34"]);
+});
+
+test("a mixed number is a whole number, a space, then a fraction", async () => {
+  assert.deepEqual(await translate(",USE #B #A_/D CUPS SUG>4", { code: "ebae" }), ["Use 2 1/4 cups sugar."]);
+});
+
+test("a fraction inside parentheses", async () => {
+  assert.deepEqual(await translate("7#A_/B AT A \"T7", { code: "ebae" }), ["(1/2 at a time)"]);
+});
+
+test("a slash between words is left alone", async () => {
+  assert.deepEqual(await translate("TEA &_/OR COFFEE", { code: "ebae" }), ["tea and/or coffee"]);
+});
+
+// Old US braille (EBAE) let "a", "and", "for", "of", "the" and "with" be
+// written with no space between them, e.g. "with a" as )A.
+test("EBAE joined words: with a, with the", async () => {
+  assert.deepEqual(await translate(",STIR )A SPOON4", { code: "ebae" }), ["Stir with a spoon."]);
+  assert.deepEqual(await translate(",STIR )! SPOON4", { code: "ebae" }), ["Stir with the spoon."]);
+});
+
+test("EBAE joined words: and a, and the", async () => {
+  assert.deepEqual(await translate("A CAT &A DOG", { code: "ebae" }), ["a cat and a dog"]);
+  assert.deepEqual(await translate("! CAT &! DOG", { code: "ebae" }), ["the cat and the dog"]);
+});
+
+test("EBAE joined words: for the, of the, of a, for a", async () => {
+  assert.deepEqual(await translate("WAIT =! BUS", { code: "ebae" }), ["wait for the bus"]);
+  assert.deepEqual(await translate("TOP (! HILL", { code: "ebae" }), ["top of the hill"]);
+  assert.deepEqual(await translate("CUP (A TEA", { code: "ebae" }), ["cup of a tea"]);
+  assert.deepEqual(await translate("ROOM =A BED", { code: "ebae" }), ["room for a bed"]);
+});
+
+test("EBAE joined words: three in a row", async () => {
+  assert.deepEqual(await translate("BREAD &)! JAM", { code: "ebae" }), ["bread and with the jam"]);
+});
+
+test("EBAE joined words keep a capital and trailing punctuation", async () => {
+  assert.deepEqual(await translate(",)A SMILE4", { code: "ebae" }), ["With a smile."]);
+  assert.deepEqual(await translate("BREAD &A4", { code: "ebae" }), ["bread and a."]);
+});
+
+test("EBAE joined words: to the, into the, by the", async () => {
+  assert.deepEqual(await translate("G 6! DOOR", { code: "ebae" }), ["go to the door"]);
+  assert.deepEqual(await translate("G 96! ROOM", { code: "ebae" }), ["go into the room"]);
+  assert.deepEqual(await translate("SAT 0! FIRE", { code: "ebae" }), ["sat by the fire"]);
+});
+
+test("the same signs inside ordinary words are not split", async () => {
+  assert.deepEqual(await translate("A =K &! SPOON", { code: "ebae" }), ["a fork and the spoon"]);
+  assert.deepEqual(await translate("!N !Y H !M", { code: "ebae" }), ["then they have them"]);
+  assert.deepEqual(await translate("S& (F ! ROAD", { code: "ebae" }), ["sand off the road"]);
+});
+
 // ---------- plain text output ----------
 
 test("toPlainText writes one paragraph per line, blank lines kept, indent dropped", async () => {

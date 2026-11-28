@@ -75,6 +75,8 @@ Grade 2 braille depends on context: the same cell means different things dependi
 1. **Phone numbers.** `#EEE-ABC-DEFG` has a number sign only at the start. liblouis ends number mode at a hyphen, so it gives "555-abc-defg". **Fix:** in a run like `#digits-letters-letters` where the letters are a–j, repeat `#` after each hyphen.
 2. **Letter-period abbreviations.** `,P4,M4` = "P.M." Dots 2-5-6 (`4`) is a period at the end of a word but "dd" in the middle of one, so liblouis gave "PddM." **Fix:** a token made of 2 or more (optional capital sign + letter + `4`) pairs is translated directly as letters and periods.
 3. **Email addresses and URLs.** These were typed letter for letter in computer braille, where dots 4-6 (`.`) is a period and dot 4 (`@`) is @. Nothing in the file marks them as computer braille, so grade 2 reads `.N` as "sion": `EXAMPLE.NET` comes out as "examplesionet". **Fix:** a token containing `@`, `www.`, `http:`, or `.com/.net/.org/.edu/.gov` is copied literally, lowercased.
+4. **Fractions.** EBAE writes the slash as `_/` (dots 4-5-6, 3-4), e.g. `#A_/D` = 1/4. liblouis ends number mode at the slash, giving "1/d". **Fix:** in `#digits_/letters` where the letters are a–j, repeat `#` after the slash. A mixed number is a whole number, a space, then a fraction (`#A #A_/D` = 1 1/4).
+5. **EBAE joined words.** Old US braille let "a", "and", "for", "of", "the" and "with" be written without spaces between them: `)A` = "with a", `&!` = "and the". liblouis reads them as one word ("witha"). **Fix (EBAE only):** a token made only of `& ) = (` signs followed by `A` or `!` (plus optional capital sign and trailing punctuation) is split into separate words. "to the", "into the" and "by the" (`6!`, `96!`, `0!`) already translate correctly and are not split.
 
 These work on space-separated tokens. Special tokens are pulled out, and the runs of normal tokens between them go to liblouis as whole phrases, so context is preserved.
 
@@ -86,6 +88,7 @@ These are how the authors wrote the braille, not translation errors. The output 
 - "Days Saturday" with no colon (Journal Entry 2)
 - "8-30 P.M." — written with a hyphen
 - An email address spelled out as one word with "at" and "dot" (Lesson Journal 38)
+- Bread: "ad" (for add), "yiest", "kneed", "greece"/"greaced"; `#A_B` (missing `/`) is a typo and stays as "1_b"
 
 Correctly handled cases worth keeping in tests:
 
