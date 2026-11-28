@@ -10,5 +10,8 @@
   },
   "dependencies": {
     "jszip": "^3.10.1"
+  },
+  "devDependencies": {
+    "jsdom": "^26.1.0"
   }
 }

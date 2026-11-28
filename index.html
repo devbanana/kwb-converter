@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>KWB Converter</title>
+</head>
+<body>
+  <main>
+    <h1>KWB Converter</h1>
+    <p>Convert BrailleNote KeyWord Braille files into Word and plain text. Your files stay on your computer.</p>
+    <p>
+      <label for="files">Choose KeyWord Braille files (.kwb)</label><br>
+      <input type="file" id="files" accept=".kwb" multiple>
+    </p>
+    <div id="status" aria-live="polite"></div>
+    <div id="results"></div>
+  </main>
+  <script type="importmap">
+    { "imports": { "jszip": "./vendor/jszip/index.js" } }
+  </script>
+  <script type="module">
+    import { initApp } from "./src/app.js";
+    initApp(document);
+  </script>
+</body>
+</html>
