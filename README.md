@@ -2,7 +2,7 @@
 
 Convert BrailleNote **KeyWord Braille (.kwb)** files into readable print: plain text (.txt) or Word (.docx).
 
-**Use it here: https://devbanana.github.io/kwb-converter/**
+**Use it here: [devbanana.github.io/kwb-converter](https://devbanana.github.io/kwb-converter/)**
 
 KWB is the default save format of KeyWord, the word processor on HumanWare BrailleNote notetakers. The files are stored in contracted braille, so this tool reads the file and translates the braille back into print.
 

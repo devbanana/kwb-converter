@@ -1,0 +1,143 @@
+/* Plain, readable, high-contrast. Nothing here carries meaning on its own:
+   the page must make sense with styles off. */
+
+:root {
+  color-scheme: light dark;
+  --bg: #ffffff;
+  --fg: #1a1a1a;
+  --muted: #4a4a4a;
+  --card: #f5f5f2;
+  --border: #8a8a8a;
+  --text-bg: #ffffff;
+  --accent: #0b4f9c;
+  --accent-fg: #ffffff;
+  --focus: #c25400;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #141414;
+    --fg: #f0f0f0;
+    --muted: #c4c4c4;
+    --card: #1f1f1f;
+    --border: #8f8f8f;
+    --text-bg: #141414;
+    --accent: #8cc2ff;
+    --accent-fg: #0d0d0d;
+    --focus: #ffb366;
+  }
+}
+
+* { box-sizing: border-box; }
+
+html {
+  font-size: 112.5%; /* 18px by default, still scales with browser settings */
+}
+
+body {
+  margin: 0;
+  padding: 0 16px 3rem;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  line-height: 1.55;
+}
+
+main, footer {
+  max-width: 42rem;
+  margin: 0 auto;
+}
+
+h1 { font-size: 2rem; margin: 2rem 0 0.5rem; line-height: 1.2; }
+h2 { font-size: 1.35rem; margin: 0 0 0.75rem; line-height: 1.3; overflow-wrap: anywhere; }
+h3 { font-size: 1.1rem; margin: 1.5rem 0 0.5rem; }
+
+a { color: var(--accent); text-underline-offset: 0.15em; }
+
+/* One unmistakable focus style for everything that can take focus. */
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+
+/* File picker */
+label[for="files"] {
+  display: block;
+  font-weight: 600;
+  margin-bottom: 0.4rem;
+}
+
+input[type="file"] {
+  font: inherit;
+  max-width: 100%;
+}
+
+input[type="file"]::file-selector-button,
+button {
+  font: inherit;
+  font-weight: 600;
+  min-height: 44px;
+  padding: 0.45rem 1.1rem;
+  border-radius: 6px;
+  border: 2px solid var(--accent);
+  background: var(--accent);
+  color: var(--accent-fg);
+  cursor: pointer;
+}
+
+input[type="file"]::file-selector-button { margin-right: 0.75rem; }
+
+#results button {
+  background: transparent;
+  color: var(--accent);
+}
+
+#results button:hover,
+input[type="file"]::file-selector-button:hover,
+#results button:active {
+  text-decoration: underline;
+}
+
+/* Status announcements */
+#status:not(:empty) {
+  margin: 1.25rem 0;
+  font-weight: 600;
+}
+
+/* One card per file */
+#results section {
+  margin: 1.5rem 0;
+  padding: 1.25rem;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+/* The converted text: the first block after the file name */
+#results section > h2 + div {
+  padding: 0.25rem 1rem;
+  background: var(--text-bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+#results section > h2 + div p { margin: 0.75rem 0; }
+
+#results section > h2 + div + button { margin-top: 0.75rem; }
+
+#results ul { padding-left: 1.25rem; margin: 0.25rem 0 0; }
+#results li { margin: 0.35rem 0; }
+
+footer {
+  margin-top: 3rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--border);
+  color: var(--muted);
+}
+
+footer h2 { color: var(--fg); }
+
+@media (forced-colors: active) {
+  button, input[type="file"]::file-selector-button { border: 2px solid ButtonText; }
+  #results section, #results section > h2 + div { border-color: CanvasText; }
+}
