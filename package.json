@@ -7,5 +7,8 @@
   "scripts": {
     "test": "node --test",
     "build:liblouis": "scripts/build-liblouis.sh"
+  },
+  "dependencies": {
+    "jszip": "^3.10.1"
   }
 }

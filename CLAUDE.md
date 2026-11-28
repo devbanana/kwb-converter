@@ -64,7 +64,7 @@ The prototype finds the body start with a heuristic: the first run of 12 printab
    - `0` joined to the next word ("by")
    - `#` in the middle of a word (the "ble" contraction)
 
-   Do **not** treat `8` at the start of a word as a marker: that's an opening quotation mark. On all three samples, both tables give identical output.
+   Do **not** treat `8` at the start of a word as a marker: that's an opening quotation mark. Journal Entry 2 is EBAE and reads differently under UEB in two paragraphs ("to bounce" becomes "!bounce", "Ensemble" becomes "Ensem"), so the code choice matters.
 3. **Convert to liblouis input form.** liblouis's English tables expect the *lowercase* form of braille ASCII, so lowercase the letters and map `]→}`, `\→|`, `[→{`, `@→`` ` ``, `^→~`. Without this, for example, `]` ("er") is not recognized.
 4. Apply the fix-up rules (next section), then back-translate the remaining text with liblouis.
 
@@ -98,7 +98,7 @@ Correctly handled cases worth keeping in tests:
 Build a **static, client-side** web app: the conversion runs entirely in the browser, so files never leave the user's computer.
 
 - **Back-translation:** liblouis compiled to JavaScript (liblouis-js, emscripten). It's on npm as `liblouis` (easy API) / `liblouis-build`. The liblouis GitHub releases also ship emscripten builds such as `build-no-tables-utf32.js`. Load `en-us-g2.ctb` and `en-ueb-g2.ctb` plus the tables they include. **Check which liblouis version the npm build bundles.** The prototype used 3.29.0, and older tables may back-translate differently. The expected-output files are the arbiter.
-- **Word output:** the `docx` npm package works in the browser. Match `build_docx.js`: US Letter, Calibri 12 pt, 1-inch margins; a blank line becomes 12 pt space-before (not an empty paragraph, which screen readers announce as "blank"); an indent becomes a 0.5-inch first-line indent; the title from the KWB header goes in the document properties.
+- **Word output:** `src/docx.js` writes a minimal .docx by hand (XML parts zipped with `jszip`, no `docx` library). US Letter, Calibri 12 pt, 1-inch margins, language en-US; a blank line becomes 12 pt space-before (not an empty paragraph, which screen readers announce as "blank"); an indent becomes a 0.5-inch first-line indent; the title from the KWB header goes in the document properties. Verified to open in macOS textutil and LibreOffice; still to check in Word itself.
 - **Text output:** `.txt` in the same format as `samples/expected/`.
 - **Port** the parser and rules to one JS/TS module used by both the browser and Node tests. Run the `samples/expected` comparisons in Node.
 - **Dual-table check:** translate with both EBAE and UEB tables. When they disagree, tell the user which paragraphs differ and which code was picked, and offer an override.

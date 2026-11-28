@@ -146,7 +146,23 @@ export async function convertKwb(data, options = {}) {
   const code = options.code ?? detectCode(parsed.paragraphs.map((p) => p.braille).join(" "));
   const title = parsed.titleBraille.trim() ? backTranslate(louis, parsed.titleBraille, code) : "";
   const paragraphs = parsed.paragraphs.map((p) => ({ ...p, text: backTranslate(louis, p.braille, code) }));
-  return { title, titleBraille: parsed.titleBraille, code, paragraphs, strayCodes: parsed.strayCodes };
+
+  // Translate again with the other code and report paragraphs that differ.
+  const otherCode = code === "ebae" ? "ueb" : "ebae";
+  const differences = [];
+  parsed.paragraphs.forEach((p, index) => {
+    const otherText = backTranslate(louis, p.braille, otherCode);
+    if (otherText !== paragraphs[index].text) differences.push({ index, text: paragraphs[index].text, otherText });
+  });
+
+  return {
+    title,
+    titleBraille: parsed.titleBraille,
+    code,
+    paragraphs,
+    strayCodes: parsed.strayCodes,
+    comparison: { code: otherCode, differences },
+  };
 }
 
 // One paragraph per line, a blank line wherever the original had one.
