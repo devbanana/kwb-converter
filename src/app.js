@@ -107,7 +107,7 @@ export function initApp(doc) {
         entry.switchButton?.focus();
         announce(`${file.name} is now converted from ${other}.`);
       });
-      note.textContent = "If this doesn\u2019t look right, the file may be written in a different braille code.";
+      note.textContent = "Doesn\u2019t look right?";
       const buttonRow = doc.createElement("p");
       buttonRow.append(switchButton);
       section.append(note, buttonRow);

@@ -245,8 +245,8 @@ test("when the codes disagree, a note paragraph is followed by a separate switch
   await waitForStatus(doc, /converted 1 file\b/i);
   const section = resultFor(doc, "Trip.kwb");
 
-  const note = [...section.querySelectorAll("p")].find((p) => /If this doesn.t look right/.test(p.textContent));
-  assert.ok(note, 'there should be a paragraph starting "If this doesn\'t look right"');
+  const note = [...section.querySelectorAll("p")].find((p) => /^\s*Doesn.t look right\?\s*$/.test(p.textContent));
+  assert.ok(note, 'there should be a paragraph that just says "Doesn\'t look right?"');
   assert.equal(note.querySelector("button"), null, "the button should not be inside the sentence");
 
   const button = switchButton(section, /^Try converting from Unified English Braille \(UEB\)$/);
@@ -277,7 +277,7 @@ test("when the codes agree, no switch is offered", async () => {
   await waitForStatus(doc, /converted 1 file\b/i);
   const section = resultFor(doc, "Plain.kwb");
   assert.equal(switchButton(section, /EBAE|UEB/), undefined);
-  assert.doesNotMatch(section.textContent, /If this doesn.t look right/);
+  assert.doesNotMatch(section.textContent, /look right/);
 });
 
 test("there is no braille code picker before the file input", () => {
