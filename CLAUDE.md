@@ -6,14 +6,23 @@ KWB is the default save format of KeyWord, the word processor on HumanWare (form
 
 ## Status
 
-- A working **Python prototype** exists locally in `prototype/` (gitignored, never committed). It converts all three samples correctly. Every line of output was checked by hand against the braille. It's a reference only; delete it once the JS port matches every sample.
-- **Current work:** porting to a static, client-side web app (plan below).
-- More sample files are coming. All samples so far are plain text by one author, so formatting (bold, headings, centering, tables) is still unknown territory.
+- **Live:** https://devbanana.github.io/kwb-converter/ (GitHub Pages from `main`, repo `devbanana/kwb-converter`, public). Pushing to `main` deploys.
+- The JS converter matches all four samples (3 journals + Bread). The Python prototype in `prototype/` (local, gitignored) is superseded: it predates the fraction and joined-word fixes. Keep or delete it as you like.
+- More sample files are coming. All samples so far are plain text, so formatting (bold, headings, centering, tables) is still unknown territory.
+- Ideas not done yet: "Download all as zip", output-format choice.
 - Possible later scope: other braille formats (BRF etc.) and Windows/Mac apps.
 
 ## Layout
 
 ```
+index.html, styles.css    The page (no build step; served as-is)
+src/kwb.js                KWB parser, code detection, fix-up rules, back-translation, plain text
+src/docx.js               Hand-built .docx writer (jszip)
+src/app.js                Page behavior: initApp(document)
+vendor/liblouis/          liblouis 3.29.0 as WebAssembly; rebuild with scripts/build-liblouis.sh (Docker)
+vendor/jszip/             jszip browser build + ES module wrapper (mapped by an import map)
+tests/                    node --test; synthetic data only (tests/helpers/make-kwb.js)
+.github/ISSUE_TEMPLATE/   "Wrong conversion result" form (asks for no personal info)
 samples/*.kwb             Real sample files                          (gitignored: private)
 samples/expected/*.txt    Verified correct output for each sample    (gitignored: private)
 prototype/                Python reference implementation            (gitignored: local only)
@@ -96,7 +105,7 @@ Correctly handled cases worth keeping in tests:
 - `8,AB ,=EIGN ,L&S & ,PEOPLE0` = "About Foreign Lands and People" in quotation marks.
 - `,,PM` = "PM" (all-caps word).
 
-## Web app plan
+## Web app (built; original plan kept for reference)
 
 Build a **static, client-side** web app: the conversion runs entirely in the browser, so files never leave the user's computer.
 
