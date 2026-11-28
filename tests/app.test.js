@@ -156,14 +156,14 @@ test("each result is laid out as: text, copy button, code note, Download heading
   const all = [...section.querySelectorAll("*")];
   const text = all.find((el) => el.children.length === 0 && el.textContent.includes("We went to the store."));
   const copy = [...section.querySelectorAll("button")].find((b) => b.textContent.trim() === "Copy text");
-  const note = all.filter((el) => /If this doesn.t look right/.test(el.textContent)).pop();
+  const note = switchButton(section, /^Try converting from/);
   const heading = [...section.querySelectorAll("h3")].find((h) => h.textContent.trim() === "Download");
   const txt = link(section, "Download Trip.txt");
   const docx = link(section, "Download Trip.docx");
 
   assert.ok(text, "the converted text should be shown");
   assert.ok(copy, 'there should be a "Copy text" button');
-  assert.ok(note, "there should be a note about the braille code");
+  assert.ok(note, "there should be a button to try the other braille code");
   assert.ok(heading, 'there should be an h3 "Download"');
   const order = [text, copy, note, heading, txt, docx];
   for (let i = 1; i < order.length; i++) {
@@ -237,18 +237,22 @@ test("a file that can't be converted is reported in text, and the others still c
 // Code names are spelled out: "older US braille (EBAE)" and
 // "Unified English Braille (UEB)".
 
-const switchButton = (section, re) => [...section.querySelectorAll("button")].find((b) => re.test(b.textContent));
+const switchButton = (section, re) => [...section.querySelectorAll("button")].find((b) => re.test(b.textContent.trim()));
 
-test("when the codes disagree, a sentence offers the other code with an inline button", async () => {
+test("when the codes disagree, a note paragraph is followed by a separate switch button", async () => {
   const { doc } = setup();
   choose(doc, [kwbFile("Trip.kwb", "", ",WE WENT 6! /ORE4\r,! CAT SAT4\r")]);
   await waitForStatus(doc, /converted 1 file\b/i);
   const section = resultFor(doc, "Trip.kwb");
 
-  const button = switchButton(section, /converting from Unified English Braille \(UEB\) instead/);
-  assert.ok(button, 'there should be a button "converting from Unified English Braille (UEB) instead"');
-  assert.match(button.parentElement.textContent.replace(/\s+/g, " "),
-    /If this doesn.t look right, try converting from Unified English Braille \(UEB\) instead\./);
+  const note = [...section.querySelectorAll("p")].find((p) => /If this doesn.t look right/.test(p.textContent));
+  assert.ok(note, 'there should be a paragraph starting "If this doesn\'t look right"');
+  assert.equal(note.querySelector("button"), null, "the button should not be inside the sentence");
+
+  const button = switchButton(section, /^Try converting from Unified English Braille \(UEB\)$/);
+  assert.ok(button, 'there should be a button "Try converting from Unified English Braille (UEB)"');
+  assert.ok(note.compareDocumentPosition(button) & doc.defaultView.Node.DOCUMENT_POSITION_FOLLOWING,
+    "the button should come after the note");
 });
 
 test("switching code re-converts, announces, and keeps focus on the new switch button", async () => {
@@ -262,7 +266,7 @@ test("switching code re-converts, announces, and keeps focus on the new switch b
   assert.match(status(doc), /UEB/, "the switch should be announced");
   const again = resultFor(doc, "Trip.kwb");
   assert.match(again.textContent, /We went !the store\./, "the shown text should update too");
-  const back = switchButton(again, /converting from older US braille \(EBAE\) instead/);
+  const back = switchButton(again, /^Try converting from older US braille \(EBAE\)$/);
   assert.ok(back, "after switching, the sentence should offer older US braille (EBAE)");
   assert.equal(doc.activeElement, back, "focus should land on the new switch button, not jump to the top of the page");
 });

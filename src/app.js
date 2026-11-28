@@ -91,7 +91,7 @@ export function initApp(doc) {
       const note = doc.createElement("p");
       switchButton = doc.createElement("button");
       switchButton.type = "button";
-      switchButton.textContent = `converting from ${other} instead`;
+      switchButton.textContent = `Try converting from ${other}`;
       switchButton.addEventListener("click", async () => {
         const gen = generation;
         try {
@@ -107,8 +107,10 @@ export function initApp(doc) {
         entry.switchButton?.focus();
         announce(`${file.name} is now converted from ${other}.`);
       });
-      note.append("If this doesn\u2019t look right, try ", switchButton, ".");
-      section.append(note);
+      note.textContent = "If this doesn\u2019t look right, the file may be written in a different braille code.";
+      const buttonRow = doc.createElement("p");
+      buttonRow.append(switchButton);
+      section.append(note, buttonRow);
     }
     entry.switchButton = switchButton;
 
