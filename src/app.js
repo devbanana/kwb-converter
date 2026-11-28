@@ -2,7 +2,7 @@
 import { convertKwb, toPlainText } from "./kwb.js";
 import { toDocx } from "./docx.js";
 
-const CODE_NAMES = { ebae: "EBAE", ueb: "UEB" };
+const CODE_NAMES = { ebae: "older US braille (EBAE)", ueb: "Unified English Braille (UEB)" };
 const DOCX_TYPE = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
 
 const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
@@ -61,54 +61,69 @@ export function initApp(doc) {
 
     const { result } = entry;
     const base = baseName(file.name);
+    const text = toPlainText(result);
     const docx = await toDocx(result);
-    const list = doc.createElement("ul");
-    for (const link of [
-      makeLink(`${base}.txt`, new Blob([toPlainText(result)], { type: "text/plain" })),
-      makeLink(`${base}.docx`, new Blob([docx], { type: DOCX_TYPE })),
-    ]) {
-      const li = doc.createElement("li");
-      li.append(link);
-      list.append(li);
-    }
-    section.append(list);
 
-    const diffs = result.comparison.differences;
-    if (diffs.length > 0) {
-      const used = CODE_NAMES[result.code];
-      const other = CODE_NAMES[result.comparison.code];
-      const p = doc.createElement("p");
-      p.textContent = `This file was read as ${used} braille. ${plural(diffs.length, "paragraph")} would read differently as ${other}.`;
-      const button = doc.createElement("button");
-      button.type = "button";
-      button.textContent = `Switch to ${other}`;
-      button.addEventListener("click", async () => {
-        const gen = generation;
-        try {
-          entry.result = await convertKwb(entry.data, { code: result.comparison.code });
-        } catch (err) {
-          announce(`${file.name} could not be converted as ${other}: ${err.message}`);
-          return;
-        }
-        if (gen !== generation) return;
-        await render(entry);
-        // The pressed button was replaced; keep focus in place for keyboard
-        // and screen-reader users instead of letting it fall to the page top.
-        entry.section.querySelector("button")?.focus();
-        announce(`Switched ${file.name} to ${other}.`);
-      });
-      section.append(p, button);
-    }
-
-    const heading = doc.createElement("h3");
-    heading.textContent = "Preview";
     const preview = doc.createElement("div");
     for (const para of result.paragraphs) {
       const p = doc.createElement("p");
       p.textContent = para.text;
       preview.append(p);
     }
-    section.append(heading, preview);
+    section.append(preview);
+
+    const copy = doc.createElement("button");
+    copy.type = "button";
+    copy.textContent = "Copy text";
+    copy.addEventListener("click", async () => {
+      try {
+        await doc.defaultView.navigator.clipboard.writeText(text);
+        announce(`Copied the text of ${file.name}.`);
+      } catch {
+        announce(`Could not copy the text of ${file.name}.`);
+      }
+    });
+    section.append(copy);
+
+    let switchButton = null;
+    if (result.comparison.differences.length > 0) {
+      const other = CODE_NAMES[result.comparison.code];
+      const note = doc.createElement("p");
+      switchButton = doc.createElement("button");
+      switchButton.type = "button";
+      switchButton.textContent = `converting from ${other} instead`;
+      switchButton.addEventListener("click", async () => {
+        const gen = generation;
+        try {
+          entry.result = await convertKwb(entry.data, { code: result.comparison.code });
+        } catch (err) {
+          announce(`${file.name} could not be converted from ${other}: ${err.message}`);
+          return;
+        }
+        if (gen !== generation) return;
+        await render(entry);
+        // The pressed button was replaced; keep focus on its successor for
+        // keyboard and screen-reader users.
+        entry.switchButton?.focus();
+        announce(`${file.name} is now converted from ${other}.`);
+      });
+      note.append("If this doesn\u2019t look right, try ", switchButton, ".");
+      section.append(note);
+    }
+    entry.switchButton = switchButton;
+
+    const heading = doc.createElement("h3");
+    heading.textContent = "Download";
+    const list = doc.createElement("ul");
+    for (const link of [
+      makeLink(`${base}.txt`, new Blob([text], { type: "text/plain" })),
+      makeLink(`${base}.docx`, new Blob([docx], { type: DOCX_TYPE })),
+    ]) {
+      const li = doc.createElement("li");
+      li.append(link);
+      list.append(li);
+    }
+    section.append(heading, list);
   }
 
   input.addEventListener("change", async () => {

@@ -4,8 +4,9 @@
 //
 // Conventions the tests rely on:
 // - Downloads are object URLs made with the global URL.createObjectURL.
+// - Copying uses doc.defaultView.navigator.clipboard.writeText.
 // - Each converted file gets an <h2> naming the file; the h2's parent element
-//   holds that file's results (messages, buttons, links, preview).
+//   holds that file's results (text, buttons, messages, links).
 import { test, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -146,6 +147,54 @@ test("each result shows a readable preview of the converted text", async () => {
   assert.match(text, /It was happy\./);
 });
 
+test("each result is laid out as: text, copy button, code note, Download heading, links", async () => {
+  const { doc } = setup();
+  choose(doc, [kwbFile("Trip.kwb", "", ",WE WENT 6! /ORE4\r,! CAT SAT4\r")]);
+  await waitForStatus(doc, /converted 1 file\b/i);
+  const section = resultFor(doc, "Trip.kwb");
+
+  const all = [...section.querySelectorAll("*")];
+  const text = all.find((el) => el.children.length === 0 && el.textContent.includes("We went to the store."));
+  const copy = [...section.querySelectorAll("button")].find((b) => b.textContent.trim() === "Copy text");
+  const note = all.filter((el) => /If this doesn.t look right/.test(el.textContent)).pop();
+  const heading = [...section.querySelectorAll("h3")].find((h) => h.textContent.trim() === "Download");
+  const txt = link(section, "Download Trip.txt");
+  const docx = link(section, "Download Trip.docx");
+
+  assert.ok(text, "the converted text should be shown");
+  assert.ok(copy, 'there should be a "Copy text" button');
+  assert.ok(note, "there should be a note about the braille code");
+  assert.ok(heading, 'there should be an h3 "Download"');
+  const order = [text, copy, note, heading, txt, docx];
+  for (let i = 1; i < order.length; i++) {
+    assert.ok(order[i - 1].compareDocumentPosition(order[i]) & doc.defaultView.Node.DOCUMENT_POSITION_FOLLOWING,
+      `item ${i} should come after item ${i - 1} (text, copy, note, Download heading, .txt link, .docx link)`);
+  }
+});
+
+test("Copy text copies the converted text and announces it", async () => {
+  const { doc, win } = setup();
+  let copied;
+  Object.defineProperty(win.navigator, "clipboard", { value: { writeText: async (t) => { copied = t; } }, configurable: true });
+  choose(doc, [kwbFile("My_Notes.kwb", "", "  ,! CAT SAT4\r\r,END4\r")]);
+  await waitForStatus(doc, /converted 1 file\b/i);
+  const copy = [...resultFor(doc, "My_Notes.kwb").querySelectorAll("button")].find((b) => b.textContent.trim() === "Copy text");
+  copy.click();
+  await waitForStatus(doc, /copied/i);
+  assert.equal(copied, "The cat sat.\n\nEnd.\n");
+});
+
+test("a failed copy is announced", async () => {
+  const { doc, win } = setup();
+  Object.defineProperty(win.navigator, "clipboard", {
+    value: { writeText: async () => { throw new Error("denied"); } }, configurable: true,
+  });
+  choose(doc, [kwbFile("My_Notes.kwb", "", ",! CAT SAT4\r")]);
+  await waitForStatus(doc, /converted 1 file\b/i);
+  [...resultFor(doc, "My_Notes.kwb").querySelectorAll("button")].find((b) => b.textContent.trim() === "Copy text").click();
+  await waitForStatus(doc, /could not copy/i);
+});
+
 test("several files are converted in one go", async () => {
   const { doc } = setup();
   choose(doc, [
@@ -185,26 +234,37 @@ test("a file that can't be converted is reported in text, and the others still c
 });
 
 // ---------- braille code choice ----------
+// Code names are spelled out: "older US braille (EBAE)" and
+// "Unified English Braille (UEB)".
 
-test("when the codes disagree, the result says so and offers the other code", async () => {
-  const { doc, win } = setup();
+const switchButton = (section, re) => [...section.querySelectorAll("button")].find((b) => re.test(b.textContent));
+
+test("when the codes disagree, a sentence offers the other code with an inline button", async () => {
+  const { doc } = setup();
   choose(doc, [kwbFile("Trip.kwb", "", ",WE WENT 6! /ORE4\r,! CAT SAT4\r")]);
   await waitForStatus(doc, /converted 1 file\b/i);
   const section = resultFor(doc, "Trip.kwb");
 
-  assert.match(section.textContent, /EBAE/);
-  assert.match(section.textContent, /1 paragraph/);
-  const button = [...section.querySelectorAll("button")].find((b) => /UEB/.test(b.textContent));
-  assert.ok(button, "there should be a button to switch to UEB");
+  const button = switchButton(section, /converting from Unified English Braille \(UEB\) instead/);
+  assert.ok(button, 'there should be a button "converting from Unified English Braille (UEB) instead"');
+  assert.match(button.parentElement.textContent.replace(/\s+/g, " "),
+    /If this doesn.t look right, try converting from Unified English Braille \(UEB\) instead\./);
+});
 
-  button.click();
+test("switching code re-converts, announces, and keeps focus on the new switch button", async () => {
+  const { doc, win } = setup();
+  choose(doc, [kwbFile("Trip.kwb", "", ",WE WENT 6! /ORE4\r,! CAT SAT4\r")]);
+  await waitForStatus(doc, /converted 1 file\b/i);
+  switchButton(resultFor(doc, "Trip.kwb"), /Unified English Braille \(UEB\)/).click();
+
   await waitFor(async () => (await blobText(win, link(resultFor(doc, "Trip.kwb"), "Download Trip.txt").getAttribute("href")))
     === "We went !the store.\nThe cat sat.\n", "the text download to switch to the UEB reading");
   assert.match(status(doc), /UEB/, "the switch should be announced");
   const again = resultFor(doc, "Trip.kwb");
-  const back = [...again.querySelectorAll("button")].find((b) => /EBAE/.test(b.textContent));
-  assert.ok(back, "after switching, there should be a button to switch back to EBAE");
-  assert.equal(doc.activeElement, back, "focus should land on the switch-back button, not jump to the top of the page");
+  assert.match(again.textContent, /We went !the store\./, "the shown text should update too");
+  const back = switchButton(again, /converting from older US braille \(EBAE\) instead/);
+  assert.ok(back, "after switching, the sentence should offer older US braille (EBAE)");
+  assert.equal(doc.activeElement, back, "focus should land on the new switch button, not jump to the top of the page");
 });
 
 test("when the codes agree, no switch is offered", async () => {
@@ -212,5 +272,11 @@ test("when the codes agree, no switch is offered", async () => {
   choose(doc, [kwbFile("Plain.kwb", "", ",! CAT SAT4\r")]);
   await waitForStatus(doc, /converted 1 file\b/i);
   const section = resultFor(doc, "Plain.kwb");
-  assert.equal([...section.querySelectorAll("button")].filter((b) => /EBAE|UEB/.test(b.textContent)).length, 0);
+  assert.equal(switchButton(section, /EBAE|UEB/), undefined);
+  assert.doesNotMatch(section.textContent, /If this doesn.t look right/);
+});
+
+test("there is no braille code picker before the file input", () => {
+  const { doc } = setup();
+  assert.equal(doc.querySelectorAll("select").length, 0);
 });
