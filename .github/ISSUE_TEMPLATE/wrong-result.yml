@@ -1,0 +1,46 @@
+name: Wrong conversion result
+description: A file converted, but some of the text came out wrong.
+title: "Wrong result: "
+labels: ["translation"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting this. **Issues are public.** Please don't attach your .kwb file
+        or paste anything with names, phone numbers, addresses or other personal information.
+        A sentence or two around the problem is plenty.
+  - type: textarea
+    id: wrong
+    attributes:
+      label: What the converter gave
+      description: Copy the sentence that came out wrong.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What it should say
+    validations:
+      required: true
+  - type: dropdown
+    id: code
+    attributes:
+      label: Braille code used
+      description: Shown under the converted text. If there was no "Doesn't look right?" button, choose "Not shown".
+      options:
+        - Unified English Braille (UEB)
+        - Older US braille (EBAE)
+        - Not shown
+        - Not sure
+    validations:
+      required: true
+  - type: textarea
+    id: braille
+    attributes:
+      label: The braille, if you can share it (optional)
+      description: If you know how the sentence was written in braille, type it here, for example in braille ASCII.
+  - type: textarea
+    id: other
+    attributes:
+      label: Anything else (optional)
+      description: For example, did switching braille codes fix it?

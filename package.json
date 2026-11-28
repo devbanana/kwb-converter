@@ -4,6 +4,7 @@
   "private": true,
   "description": "Convert BrailleNote KeyWord Braille (.kwb) files to text and Word, in the browser.",
   "type": "module",
+  "license": "MIT",
   "scripts": {
     "test": "node --test",
     "build:liblouis": "scripts/build-liblouis.sh"

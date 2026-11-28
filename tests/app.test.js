@@ -284,3 +284,16 @@ test("there is no braille code picker before the file input", () => {
   const { doc } = setup();
   assert.equal(doc.querySelectorAll("select").length, 0);
 });
+
+// ---------- reporting problems ----------
+
+test("the page says how to report wrong results, with a privacy warning", () => {
+  const { doc } = setup();
+  const a = [...doc.querySelectorAll("a")].find((el) =>
+    (el.getAttribute("href") ?? "").startsWith("https://github.com/devbanana/kwb-converter/issues/new"));
+  assert.ok(a, "there should be a link to open a GitHub issue");
+  assert.match(a.textContent, /report/i, "the link text should say what it does");
+  const note = a.closest("p, section, footer, aside") ?? a.parentElement;
+  assert.match(note.textContent, /public/i, "it should warn that issues are public");
+  assert.match(note.textContent, /personal/i, "it should warn against attaching personal information");
+});
