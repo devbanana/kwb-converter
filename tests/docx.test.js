@@ -19,6 +19,7 @@ async function openDocx(title, body) {
     return file.async("string");
   };
   return {
+    read,
     document: await read("word/document.xml"),
     styles: await read("word/styles.xml"),
     core: await read("docProps/core.xml"),
@@ -77,6 +78,16 @@ test("text is marked as US English so screen readers pick the right voice", asyn
   const { styles } = await openDocx("", BODY);
   const defaults = styles.match(/<w:docDefaults>[\s\S]*?<\/w:docDefaults>/)?.[0] ?? "";
   assert.match(defaults, /<w:lang [^>]*w:val="en-US"/);
+});
+
+test("Word opens the file in current mode, not compatibility mode", async () => {
+  const { read } = await openDocx("", BODY);
+  assert.match(await read("word/settings.xml"),
+    /<w:compatSetting [^>]*w:name="compatibilityMode"[^>]*w:val="15"/);
+  assert.match(await read("word/_rels/document.xml.rels"),
+    /<Relationship [^>]*relationships\/settings"[^>]*Target="settings.xml"/);
+  assert.match(await read("[Content_Types].xml"),
+    /<Override PartName="\/word\/settings.xml" ContentType="application\/vnd.openxmlformats-officedocument.wordprocessingml.settings\+xml"\/>/);
 });
 
 test("the KWB title goes in the document properties", async () => {

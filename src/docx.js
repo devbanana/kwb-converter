@@ -33,6 +33,7 @@ export async function toDocx(result) {
       '<Default Extension="xml" ContentType="application/xml"/>' +
       '<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>' +
       '<Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/>' +
+      '<Override PartName="/word/settings.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.settings+xml"/>' +
       '<Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/>' +
       "</Types>",
   );
@@ -47,7 +48,15 @@ export async function toDocx(result) {
     "word/_rels/document.xml.rels",
     `${XML}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">` +
       '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>' +
+      '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/settings" Target="settings.xml"/>' +
       "</Relationships>",
+  );
+  // Without compatibilityMode 15, Word opens the file in compatibility mode.
+  zip.file(
+    "word/settings.xml",
+    `${XML}<w:settings ${NS}><w:compat>` +
+      '<w:compatSetting w:name="compatibilityMode" w:uri="http://schemas.microsoft.com/office/word" w:val="15"/>' +
+      "</w:compat></w:settings>",
   );
   zip.file("word/document.xml", `${XML}<w:document ${NS}><w:body>${body}${sect}</w:body></w:document>`);
   zip.file(
