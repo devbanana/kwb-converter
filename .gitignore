@@ -1,0 +1,5 @@
+samples/
+prototype/
+node_modules/
+.DS_Store
+*.docx
